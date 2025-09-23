@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun EventSection(
     title: String,
-    events: List<String>,
+    events: List<EventData>,
     emptyMessage: String
 ) {
     Card(
@@ -39,9 +39,9 @@ fun EventSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                events.reversed().forEach { event -> // Show most recent first
+                events.reversed().forEach { event ->
                     Text(
-                        text = event,
+                        text = event.title,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(vertical = 2.dp)
                     )
