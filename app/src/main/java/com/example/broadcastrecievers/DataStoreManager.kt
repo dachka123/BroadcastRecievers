@@ -22,7 +22,8 @@ data class EventData(
     val message: String,
     val timestamp: String,
     val priority: Int = 0,
-    val source: String = "System"
+    val source: String = "System",
+    val type: EventType = EventType.POWER
 ){
     val title = "$message - $timestamp"
 }
@@ -35,23 +36,24 @@ class DataStoreManager(private val context: Context) {
         private const val MAX_EVENTS_PER_TYPE = 50
     }
 
+    //Uses kotlinx.serialization to convert List<EventData> to a JSON string for storage.
+    //decode() safely tries to parse JSON → returns empty list if parsing fails.
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
 
     private fun List<EventData>.encode() = json.encodeToString(this)
     private fun String.decode() = runCatching { json.decodeFromString<List<EventData>>(this) }.getOrElse { emptyList() }
 
-    private fun getKeyForType(type: String) = when (type) {
-        "BOOT" -> BOOT_EVENTS_KEY
-        "AIRPLANE" -> AIRPLANE_EVENTS_KEY
-        "POWER" -> POWER_EVENTS_KEY
-        else -> BOOT_EVENTS_KEY
+    private fun getKeyForType(type: EventType) = when (type) {
+        EventType.BOOT ->  BOOT_EVENTS_KEY
+        EventType.AIRPLANE  -> AIRPLANE_EVENTS_KEY
+        EventType.POWER  -> POWER_EVENTS_KEY
     }
 
-    suspend fun saveEvent(eventType: String, event: EventData) {
+    suspend fun saveEvent(event: EventData) {
         mutex.withLock {
             context.dataStore.edit { prefs ->
-                val key = getKeyForType(eventType)
+                val key = getKeyForType(event.type)
                 val current = prefs[key]?.decode()?.toMutableList() ?: mutableListOf()
                 current.add(event)
                 if (current.size > MAX_EVENTS_PER_TYPE) current.removeAt(0)
@@ -60,6 +62,9 @@ class DataStoreManager(private val context: Context) {
         }
     }
 
+    //Exposes Flow<List<EventData>>, so UI can observe events in real-time.
+    //If reading fails (e.g., corrupted data), emits empty list instead of crashing.
+    //UI can use collect() or collectAsState() (in Compose) to display live data.
     val bootEventsFlow: Flow<List<EventData>> = context.dataStore.data
         .catch { e ->
             Log.e("DataStoreManager", "Error reading boot events", e)

@@ -14,7 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 
 class EventNotificationManager(private val context: Context) {
 
-    companion object{
+    companion object {
         private const val CHANNEL_ID = "event_channel"
         private const val CHANNEL_NAME = "System Events"
         private const val CHANNEL_DESCRIPTION = "Notifications for system events"

@@ -23,7 +23,6 @@ import com.example.broadcastrecievers.ui.theme.BroadcastRecieversTheme
 
 class MainActivity : ComponentActivity() {
     private lateinit var dataStoreManager: DataStoreManager
-    private lateinit var eventReceiver: EventReceiver
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -40,20 +39,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         dataStoreManager = DataStoreManager(applicationContext)
-        eventReceiver = EventReceiver()
         checkAndRequestNotificationPermission()
 
-        try {
-            val dynamicFilter = IntentFilter().apply {
-                addAction(Intent.ACTION_POWER_CONNECTED)
-                addAction(Intent.ACTION_POWER_DISCONNECTED)
-                addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
-            }
-            registerReceiver(eventReceiver, dynamicFilter)
-            Log.d("MainActivity", "Broadcast receiver registered successfully")
-        } catch (e: Exception) {
-            Log.e("MainActivity", "Failed to register broadcast receiver", e)
-        }
 
         enableEdgeToEdge()
         setContent {
@@ -81,15 +68,6 @@ class MainActivity : ComponentActivity() {
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        try {
-            unregisterReceiver(eventReceiver)
-        } catch (e: IllegalArgumentException) {
-            Log.e("MainActivity", "Receiver was not registered")
         }
     }
 }
